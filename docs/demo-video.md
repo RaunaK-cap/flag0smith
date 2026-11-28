@@ -32,7 +32,7 @@ Zoom the browser to 125% so small text is readable.
 
 ## 2:15–2:40 · How it's built
 
-> "Six agents on the OpenAI Agents SDK, running on Gemini, with 32 Flagsmith tools: flags, variants, segments, identities, metrics, experiments, rollouts and the audit log. Everything streams live and every change waits for a human. It also runs on self-hosted Flagsmith with Docker, and ships as an Agent Skill."
+> "Six agents on the OpenAI Agents SDK, with 32 Flagsmith tools: flags, variants, segments, identities, metrics, experiments, rollouts and the audit log. Everything streams live and every change waits for a human. It also runs on self-hosted Flagsmith with Docker, and ships as an Agent Skill."
 
 ## 2:40–3:00 · Close
 

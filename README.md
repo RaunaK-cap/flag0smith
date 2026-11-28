@@ -104,17 +104,8 @@ Built with the OpenAI Agents SDK.
 
 ### Which AI model answers
 
-Every agent step goes down a **fallback chain** until a model answers:
-
-```
-Groq gpt-oss-120b → Groq qwen3.8-27b → Gemini 3.5 Flash-Lite → Gemini 2.5 Flash → OpenAI (if a key is set)
-   fast (<1s)          fresh limit        bigger free limits       last resort
-```
-
-- A model that is rate-limited (429), overloaded (503), sent a too-large request (413) or doesn't answer within 25s is **skipped for a minute**.
-- **The context is never lost when the model changes.** Every request carries the whole conversation (instructions, question, earlier tool calls and their results), so the next model sees everything.
-- Providers without a key are simply left out of the chain.
-- The backend log shows which model answered each step, e.g. `[llm] groq:openai/gpt-oss-120b 640ms`.
+- All agents run on OpenAI: **gpt-5-mini** with low reasoning effort by default (cheap and fast), or whatever `OPENAI_MODEL` says (e.g. `gpt-5.4-mini`, `gpt-5.1`).
+- A user can add their own OpenAI key on the Connect page. It is used instead of ours for that chat and never saved.
 
 ## 5. Flagsmith features used
 
@@ -142,7 +133,7 @@ There are 3 apps and 2 outside services:
  ┌──────────────┐  question / approve   ┌──────────────────┐   Admin API    ┌─────────────┐
  │  Dashboard   │ ────────────────────▶ │  Agent backend   │ ─────────────▶ │  Flagsmith  │
  │  (Next.js)   │ ◀──── live events ─── │ (Node + Express) │                │             │
- └──────────────┘    (SSE stream)       │   + agents       │ ── Gemini ──▶ LLM
+ └──────────────┘    (SSE stream)       │   + agents       │ ── OpenAI ──▶ LLM
                                         │   + SQLite       │                └──────▲──────┘
                                         └────────┬─────────┘                       │ which variant?
                                                  │ opens PRs                       │ track click
@@ -190,7 +181,7 @@ How it's used:
 | **Demo** (default) | The Flagsmith project + `cloudnote-demo` repo from the backend's `.env` | Always, unless you connect your own |
 | **Your project** | The keys you enter on the dashboard's `/connect` page, stored in your browser tab only | When a judge or user wants to try it on their own Flagsmith |
 
-**AI model key:** demo mode always uses FlagPilot's own LLM keys, so judges need no key. On the Connect page a user can **optionally** add their own Groq / Gemini / OpenAI key. It is tried first, falls back to FlagPilot's models if it's rate-limited, is used for that chat only, and is never saved.
+**AI model key:** demo mode always uses FlagPilot's own LLM keys, so judges need no key. On the Connect page a user can **optionally** add their own OpenAI key. It is used instead of ours for that chat only, and is never saved.
 
 The simulator (fake traffic) only runs in demo mode. Your own project gets real users.
 
@@ -204,9 +195,8 @@ cp .env.example .env
 
 | Variable | Where to get it |
 |---|---|
-| `GROQ_API_KEY` | console.groq.com/keys (free, fastest) |
-| `GEMINI_API_KEY` | aistudio.google.com/apikey (free, backup) |
-| `OPENAI_API_KEY` | Optional, last in the chain |
+| `OPENAI_API_KEY` | platform.openai.com/api-keys |
+| `OPENAI_MODEL` | Optional. Default `gpt-5-mini` (cheap) |
 | `FLAGSMITH_ADMIN_TOKEN` | Flagsmith → your organisation (top left) → Organisation Settings → **API Keys** |
 | `FLAGSMITH_PROJECT_ID` | The number in the URL: `app.flagsmith.com/project/`**`56699`**`/...` |
 | `FLAGSMITH_ENVIRONMENT_KEY` | The key in the URL: `.../environment/`**`3ALA2EHo...`**`/...` (client-side key) |
@@ -236,12 +226,11 @@ Needs **Bun** (to install packages) and **Node 24** (to run the backend).
 ```bash
 bun install
 
-# terminal 1: agent backend → http://localhost:4000
-bun run dev:agent
-
-# terminal 2: dashboard → http://localhost:3000
-cd apps/web && bun run dev
+# backend (http://localhost:4000) + dashboard (http://localhost:3000) together
+bun run dev
 ```
+
+Or one at a time: `bun run dev:agent` and `bun run dev:web`. Ctrl+C stops both.
 
 Then open http://localhost:3000:
 
@@ -260,9 +249,7 @@ Other commands:
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Run slow on one step | A model was busy and the chain moved on (≤25s wait) | Normal. Check the backend log: `[llm] … trying …` |
-| Backend log: `[llm] groq:… is rate-limited (429)` | Free-tier limit for that model is used up for now | Normal. The next model in the chain is used. Groq free = 8K tokens/min per model. |
-| `All models are busy` | Every model in the chain is rate-limited | Wait a minute, or add another provider's key |
+| `429` / `insufficient_quota` from OpenAI | Out of credit or rate-limited | Check billing on platform.openai.com |
 | Everything hangs on a phone hotspot | Broken IPv6 on the network | The backend runs on Node (falls back to IPv4). Ethernet / normal Wi-Fi is fine. |
 | Dashboard on a phone: buttons do nothing | Next.js dev server blocks other addresses | Already allowed in `next.config.ts` for `10.*`, `192.168.*`, `172.*`. Restart the dev server after config changes. |
 | Sidebar says "Backend offline" | Backend not running | `bun run dev:agent` |
@@ -284,7 +271,7 @@ Other commands:
 | `apps/agent` | Backend: Node + Express + OpenAI Agents SDK, SSE stream, approvals, tools, SQLite |
 | `apps/agent/src/agents` | The 6 agents and their instructions |
 | `apps/agent/src/tools` | Flagsmith, GitHub and traffic tools (`index.ts` = which agent gets which tool) |
-| `apps/agent/src/llm.ts` | Gemini / OpenAI setup, model fallback |
+| `apps/agent/src/llm.ts` | OpenAI key + model for each chat |
 | `apps/agent/src/runs` | Running a chat, approvals, the database |
 | `apps/web` | Dashboard: Next.js + Tailwind + shadcn/ui |
 | `apps/simulator` | Fake visitors for demo experiments (Flagsmith Node SDK) |

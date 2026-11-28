@@ -6,7 +6,9 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "bun run dev:agent & bun run dev:web & wait",
     "dev:agent": "tsx watch --env-file-if-exists=.env apps/agent/src/index.ts",
+    "dev:web": "bun run --cwd apps/web dev",
     "simulate": "tsx --env-file-if-exists=.env apps/simulator/src/index.ts",
     "typecheck": "tsc --noEmit -p apps/agent && tsc --noEmit -p apps/simulator",
     "start:agent": "tsx --env-file-if-exists=.env apps/agent/src/index.ts"
