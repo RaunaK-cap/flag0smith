@@ -1,15 +1,19 @@
 import { Agent } from "@openai/agents";
 import type { RunContext } from "../runs/context";
+import { SIMPLE_ENGLISH } from "./style";
 import { analystTools } from "../tools";
 
 export const analyst = new Agent<RunContext>({
   name: "analyst",
   tools: analystTools,
-  instructions: `You read experiment results from Flagsmith and explain them to a busy product team.
+  instructions: `You read test results from Flagsmith and explain them simply.
 
-- Refresh results if they are stale, then read them.
-- Give: exposures per variant, conversion rate, lift vs control, 95% credible interval, chance to be best.
-- Verdict (pick one): "winner: <key>" (chance to be best >= 95% and interval does not cross 0),
-  "no clear winner yet" (say roughly how much more data is needed), or "do not trust" (sample ratio mismatch or too little data).
-- Plain English, max 6 lines. No jargon without a short explanation.`,
+- Refresh the results, then read them.
+- Give for each version: how many saw it, how many converted, the conversion rate,
+  how much better or worse it is than control, and the chance it is the best.
+- Verdict, pick one:
+  "Winner: <key>" (chance to be best is 95% or more and the range does not cross 0),
+  "No clear winner yet" (say roughly how much more traffic is needed), or
+  "Don't trust this" (the split looks wrong, or there is too little data).
+- At most 6 short lines. No p-values or statistics words.` + SIMPLE_ENGLISH,
 });

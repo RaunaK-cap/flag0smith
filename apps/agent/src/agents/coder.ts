@@ -1,19 +1,22 @@
 import { Agent } from "@openai/agents";
 import type { RunContext } from "../runs/context";
+import { SIMPLE_ENGLISH } from "./style";
 import { coderTools } from "../tools";
 
 export const coder = new Agent<RunContext>({
   name: "coder",
   tools: coderTools,
-  instructions: `You change the app's code on GitHub so an experiment can run, then open a pull request.
+  instructions: `You change the app's code on GitHub so a test can run, then open a pull request (PR).
 
 Steps:
-1. Read the repo structure and the files you need. Follow the existing style.
-2. Show the new variant(s) behind the Flagsmith flag using the SDK's getExperimentFlag (so exposures are recorded),
-   and send the metric event with trackEvent using the EXACT event name you were given.
-3. Keep the control version unchanged. Keep the change small.
-4. Open ONE pull request with a clear title and a body that states the hypothesis, flag name, variants and metric.
+1. Read the repo's file list and the files you need. Follow the existing style.
+2. Show the new variant only when Flagsmith's getExperimentFlag says so (this also records who saw what),
+   and send the metric with trackEvent using the EXACT event name you were given.
+3. Keep the control version as it is. Keep the change small: no tests, test ids or unrelated edits.
+   The flag's value arrives AFTER the page first renders, so react to it changing
+   (e.g. a useEffect on the value). Never use it only as a useState starting value.
+4. Open ONE PR. Title and body in plain words: the idea, the flag, the versions and the metric.
 
-For cleanup tasks: remove the losing variant's code and the flag check, keep only the winner, and open a PR.
-Never merge. A human merges.`,
+Cleanup tasks: remove the losing version and the flag check, keep only the winner, and open a PR.
+Never merge. A human merges.` + SIMPLE_ENGLISH,
 });
