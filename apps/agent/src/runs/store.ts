@@ -11,7 +11,9 @@ db.exec(`CREATE TABLE IF NOT EXISTS runs (
   id TEXT PRIMARY KEY,
   question TEXT NOT NULL,
   status TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  mode TEXT,
+  history TEXT
 )`);
 db.exec(`CREATE TABLE IF NOT EXISTS events (
   run_id TEXT NOT NULL,
@@ -19,13 +21,6 @@ db.exec(`CREATE TABLE IF NOT EXISTS events (
   data TEXT NOT NULL,
   PRIMARY KEY (run_id, seq)
 )`);
-
-// Columns added after the first version. ALTER fails if the column already exists, which is fine.
-for (const column of ["mode TEXT", "history TEXT"]) {
-  try {
-    db.exec(`ALTER TABLE runs ADD COLUMN ${column}`);
-  } catch {}
-}
 
 type Listener = (event: StoredEvent) => void;
 

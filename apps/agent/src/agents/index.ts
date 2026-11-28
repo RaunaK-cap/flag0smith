@@ -2,7 +2,7 @@
 // Sub-agents are given to the orchestrator as tools, so it stays in charge.
 // onEvent receives every streamed event from every sub-agent, so the dashboard can show them live.
 
-import type { ModelProvider, RunStreamEvent } from "@openai/agents";
+import type { RunConfig, RunStreamEvent } from "@openai/agents";
 import type { AgentName } from "@flagpilot/shared";
 import { orchestrator } from "./orchestrator";
 import { planner } from "./planner";
@@ -21,13 +21,14 @@ const team = [
   { agent: janitor, description: "End experiments, roll out winners, roll back, find stale flags." },
 ];
 
-export function buildAgents(onEvent: OnEvent, modelProvider: ModelProvider) {
+// `llm` is the model for this chat (see llm.ts), passed on so sub-agents use it too.
+export function buildAgents(onEvent: OnEvent, llm: Partial<RunConfig>) {
   const subAgentTools = team.map(({ agent, description }) =>
     agent.asTool({
       toolName: agent.name,
       toolDescription: description,
       onStream: ({ event }) => onEvent(agent.name as AgentName, event),
-      runConfig: { modelProvider }, // sub-agents use the same LLM fallback chain
+      runConfig: llm,
     }),
   );
 

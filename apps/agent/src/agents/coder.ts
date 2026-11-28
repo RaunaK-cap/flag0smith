@@ -1,11 +1,9 @@
 import { Agent } from "@openai/agents";
 import type { RunContext } from "../runs/context";
-import { model } from "../llm";
 import { coderTools } from "../tools";
 
 export const coder = new Agent<RunContext>({
   name: "coder",
-  model,
   tools: coderTools,
   instructions: `You change the app's code on GitHub so an experiment can run, then open a pull request.
 

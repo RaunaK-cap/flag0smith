@@ -1,4 +1,4 @@
-// Reads settings from environment variables (Bun loads .env automatically).
+// Reads settings from environment variables (loaded from .env by the start script).
 
 export const config = {
   port: Number(process.env.PORT ?? 4000),

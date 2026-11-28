@@ -1,9 +1,8 @@
 import { Agent } from "@openai/agents";
 import type { RunContext } from "../runs/context";
-import { model } from "../llm";
 import { orchestratorTools } from "../tools";
 
-export const ORCHESTRATOR_INSTRUCTIONS = `You are FlagPilot, an AI teammate that runs product experiments end to end with Flagsmith.
+const INSTRUCTIONS = `You are FlagPilot, an AI teammate that runs product experiments end to end with Flagsmith.
 
 You lead a small team. Give each one a clear, specific task:
 - planner: turns the question into a hypothesis, variants and a metric.
@@ -29,7 +28,6 @@ Always finish with a short summary: what was done, links/ids, and the next step.
 
 export const orchestrator = new Agent<RunContext>({
   name: "orchestrator",
-  model,
   tools: orchestratorTools,
-  instructions: ORCHESTRATOR_INSTRUCTIONS,
+  instructions: INSTRUCTIONS,
 });

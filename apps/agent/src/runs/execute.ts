@@ -5,7 +5,7 @@ import { Runner, type AgentInputItem, type RunStreamEvent, type StreamedRunResul
 import type { AgentName, RunEvent } from "@flagpilot/shared";
 import { config } from "../config";
 import { buildAgents } from "../agents";
-import { createModelProvider } from "../llm";
+import { llmFor } from "../llm";
 import { waitForApproval } from "./approvals";
 import { createRunContext, type RunContext, type RunTarget } from "./context";
 import { emit as storeEmit, getRun, loadHistory, saveHistory } from "./store";
@@ -47,9 +47,9 @@ async function executeTurn(runId: string, text: string, target: RunTarget) {
   emit({ type: "agent.started", agent: "orchestrator", task: text });
 
   try {
-    const modelProvider = createModelProvider(target.llmKeys); // fallback chain of LLMs for this chat
-    const runner = new Runner({ modelProvider });
-    const { orchestrator } = buildAgents((agent, event) => forwardEvent(agent, event, emit), modelProvider);
+    const llm = llmFor(target.openaiKey);
+    const runner = new Runner(llm);
+    const { orchestrator } = buildAgents((agent, event) => forwardEvent(agent, event, emit), llm);
 
     let result = await runner.run(orchestrator, input, { stream: true, context, maxTurns: MAX_TURNS });
     await consume(result, "orchestrator", emit);

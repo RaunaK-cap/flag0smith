@@ -1,11 +1,9 @@
 import { Agent } from "@openai/agents";
 import type { RunContext } from "../runs/context";
-import { model } from "../llm";
 import { analystTools } from "../tools";
 
 export const analyst = new Agent<RunContext>({
   name: "analyst",
-  model,
   tools: analystTools,
   instructions: `You read experiment results from Flagsmith and explain them to a busy product team.
 
