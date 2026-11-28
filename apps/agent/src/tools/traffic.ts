@@ -12,6 +12,7 @@ type Simulation = {
 };
 
 const simulations = new Map<string, Simulation>();
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function simulate(ctx: RunContext, simulation: Simulation, options: TrafficOptions) {
   const pendingVariants = new Set<string>();
@@ -46,27 +47,22 @@ async function simulate(ctx: RunContext, simulation: Simulation, options: Traffi
 }
 
 function statusOf(simulation?: Simulation) {
-  return {
-    status: simulation?.status ?? "idle",
-    stats: simulation?.stats ?? {},
-    error: simulation?.error,
-  };
+  const status = { status: simulation?.status ?? "idle", stats: simulation?.stats ?? {} };
+  // Only add "error" when there is one: the dashboard shows any result with an "error" key as failed.
+  return simulation?.error ? { ...status, error: simulation.error } : status;
 }
 
 export const startTraffic = defineTool({
   name: "start_traffic",
   description:
-    "Simulate experiment visitors in the background and send conversions. " +
-    "Lifts are relative changes to baseRate, with no lift for an A/A test.",
+    "Demo only: send 3000 fake visitors through the experiment in the background. " +
+    "Each gets a variant from Flagsmith, and some send the metric event.",
   parameters: z.object({
-    flag: z.string().min(1),
-    event: z.string().min(1),
-    visitors: z.number().int().positive().nullish(),
-    baseRate: z.number().min(0).max(1).nullish(),
-    lifts: z.array(z.object({ key: z.string(), lift: z.number() })).optional(),
+    flag: z.string().min(1).describe("flag name"),
+    event: z.string().min(1).describe("metric event name, exactly as in the metric"),
   }),
   needsApproval: true,
-  run: async ({ flag, event, visitors, baseRate, lifts }, ctx) => {
+  run: async ({ flag, event }, ctx) => {
     const previous = simulations.get(ctx.runId);
     if (previous?.status === "running" || previous?.status === "stopping") {
       return statusOf(previous);
@@ -85,9 +81,10 @@ export const startTraffic = defineTool({
       apiUrl: ctx.target.flagsmithApiUrl,
       flag,
       event,
-      visitors: visitors ?? 400,
-      baseRate: baseRate ?? 0.1,
-      lifts: Object.fromEntries((lifts ?? []).map(({ key, lift }) => [key, lift])),
+      // Hidden from the agents: the new variant really is better, so the demo has a clear winner.
+      visitors: 3000,
+      baseRate: 0.15,
+      lift: 0.4,
     });
     ctx.emit({
       type: "flagsmith.changed",
@@ -115,7 +112,12 @@ export const stopTraffic = defineTool({
 
 export const trafficStatus = defineTool({
   name: "traffic_status",
-  description: "Read this run's simulation status and per-variant exposure and conversion totals.",
+  description:
+    "Wait up to 60 seconds for this run's simulation to finish, then return its status and totals per variant.",
   parameters: z.object({}),
-  run: async (_input, ctx) => statusOf(simulations.get(ctx.runId)),
+  run: async (_input, ctx) => {
+    const simulation = simulations.get(ctx.runId);
+    if (simulation?.done) await Promise.race([simulation.done, sleep(60_000)]);
+    return statusOf(simulation);
+  },
 });

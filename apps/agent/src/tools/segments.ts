@@ -17,7 +17,9 @@ const condition = z.object({
 });
 const overrideValue = z.union([z.string(), z.number().int(), z.boolean()]);
 
-export function segmentRules(match: "all" | "any", conditions: z.infer<typeof condition>[]) {
+type Condition = { property: string | null; operator: string; value: string };
+
+export function segmentRules(match: "all" | "any", conditions: Condition[]) {
   const group = {
     type: match.toUpperCase(),
     conditions,

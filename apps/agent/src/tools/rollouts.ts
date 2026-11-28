@@ -50,7 +50,7 @@ export const rolloutToPercentage = defineTool({
     const existing = await findSegment(ctx, name);
     const condition = {
       operator: "PERCENTAGE_SPLIT",
-      property: "",
+      property: null, // a percentage split has no property; Flagsmith rejects ""
       value: String(percentage),
     };
     const body = { name, rules: segmentRules("all", [condition]) };

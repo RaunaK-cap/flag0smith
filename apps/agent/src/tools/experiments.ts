@@ -230,7 +230,8 @@ export const pauseExperiment = defineTool({
 export const completeExperiment = defineTool({
   name: "complete_experiment",
   description:
-    "End an experiment and apply its outcome. Supply a variant option ID when choosing a variant.",
+    "End an experiment and give everyone the chosen outcome (this IS the rollout, no extra step needed). " +
+    "Supply a variant option ID when choosing a variant.",
   parameters: experimentInput.extend({
     decision: z.enum(["control", "variant", "disable"]),
     variantOptionId: z.number().int().optional(),
