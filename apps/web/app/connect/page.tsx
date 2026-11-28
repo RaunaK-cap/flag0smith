@@ -19,16 +19,8 @@ const empty: Connection = {
   serverKey: "",
   githubToken: "",
   githubRepo: "",
-  llmProvider: "",
-  llmKey: "",
+  openaiKey: "",
 };
-
-const llmProviders = [
-  { value: "", label: "Use FlagPilot's (default)", hint: "" },
-  { value: "groq", label: "Groq", hint: "console.groq.com/keys (free)" },
-  { value: "gemini", label: "Google Gemini", hint: "aistudio.google.com/apikey (free)" },
-  { value: "openai", label: "OpenAI", hint: "platform.openai.com/api-keys" },
-] as const;
 
 type Field = {
   key: keyof Connection;
@@ -54,6 +46,10 @@ const githubFields: Field[] = [
     hint: "Only this repo · Contents + Pull requests: read & write",
     secret: true,
   },
+];
+
+const openaiFields: Field[] = [
+  { key: "openaiKey", label: "API key", hint: "platform.openai.com/api-keys · leave empty to use FlagPilot's", secret: true },
 ];
 
 export default function ConnectPage() {
@@ -114,7 +110,7 @@ export default function ConnectPage() {
       <form onSubmit={connect} className="space-y-8">
         <FieldGroup title="Flagsmith" fields={flagsmithFields} form={form} onChange={update} />
         <FieldGroup title="GitHub (optional)" fields={githubFields} form={form} onChange={update} />
-        <LlmFields form={form} setForm={setForm} />
+        <FieldGroup title="OpenAI (optional)" fields={openaiFields} form={form} onChange={update} />
 
         <div className="flex items-center justify-end gap-2">
           {connected && (
@@ -162,61 +158,6 @@ function FieldGroup({
           <p className="text-[11px] text-muted-foreground">{field.hint}</p>
         </div>
       ))}
-    </fieldset>
-  );
-}
-
-// Optional own LLM key. Without one, FlagPilot's keys are used.
-function LlmFields({
-  form,
-  setForm,
-}: {
-  form: Connection;
-  setForm: React.Dispatch<React.SetStateAction<Connection>>;
-}) {
-  const provider = llmProviders.find((p) => p.value === form.llmProvider) ?? llmProviders[0];
-  return (
-    <fieldset className="space-y-4">
-      <legend className="mb-4">
-        <Eyebrow>AI model (optional)</Eyebrow>
-      </legend>
-      <div className="grid gap-1.5">
-        <Label htmlFor="llmProvider" className="text-[12px]">
-          Provider
-        </Label>
-        <select
-          id="llmProvider"
-          value={form.llmProvider}
-          onChange={(event) =>
-            setForm((previous) => ({ ...previous, llmProvider: event.target.value as Connection["llmProvider"] }))
-          }
-          className="h-8 rounded-[5px] border border-input bg-transparent px-2 text-[13px] outline-none focus-visible:border-ring"
-        >
-          {llmProviders.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-        <p className="text-[11px] text-muted-foreground">
-          Your key is tried first. If it is rate-limited, FlagPilot falls back to its own models.
-        </p>
-      </div>
-      {form.llmProvider && (
-        <div className="grid gap-1.5">
-          <Label htmlFor="llmKey" className="text-[12px]">
-            API key
-          </Label>
-          <Input
-            id="llmKey"
-            type="password"
-            autoComplete="off"
-            value={form.llmKey}
-            onChange={(event) => setForm((previous) => ({ ...previous, llmKey: event.target.value }))}
-          />
-          <p className="text-[11px] text-muted-foreground">{provider.hint}</p>
-        </div>
-      )}
     </fieldset>
   );
 }
