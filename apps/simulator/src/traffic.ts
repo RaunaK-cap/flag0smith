@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { setTimeout as delay } from "node:timers/promises";
 import { Flag, Flagsmith } from "@flagsmith/nodejs";
 
 export type TrafficOptions = {
@@ -8,10 +7,11 @@ export type TrafficOptions = {
   flag: string;
   event: string;
   visitors: number;
-  baseRate: number;
-  lifts: Record<string, number>;
-  delayMs?: number;
+  baseRate: number; // conversion rate of control, e.g. 0.15 = 15%
+  lift: number; // extra conversions for every other variant, e.g. 0.3 = +30%
 };
+
+const PARALLEL = 10; // visitors arriving at the same time
 
 export type TrafficStats = Record<string, { exposures: number; conversions: number }>;
 
@@ -38,7 +38,7 @@ export async function runTraffic(
   onTick: (variant: string, stats: TrafficStats) => void,
   signal?: AbortSignal,
 ): Promise<TrafficStats> {
-  const { environmentKey, flag, event, visitors, baseRate, lifts, delayMs = 50 } = options;
+  const { environmentKey, flag, event, visitors, baseRate, lift } = options;
   if (!environmentKey || !flag || !event) {
     throw new Error("Supply an environment key, flag, and event name.");
   }
@@ -50,35 +50,28 @@ export async function runTraffic(
   });
   const runId = randomUUID();
   const stats: TrafficStats = Object.create(null);
+
+  // One visitor: Flagsmith picks their variant, then they maybe click.
+  async function visit(i: number) {
+    const identifier = `sim-${runId}-${i}`;
+    const result = await sdk.getExperimentFlag(flag, identifier);
+    if (!(result instanceof Flag) || !result.enabled || !result.experiment?.inExperiment) return;
+
+    const variant = result.variant ?? "control";
+    stats[variant] ??= { exposures: 0, conversions: 0 };
+    stats[variant].exposures++;
+    const rate = variant === "control" ? baseRate : baseRate * (1 + lift);
+    if (!signal?.aborted && Math.random() < rate) {
+      sdk.trackEvent(event, { identifier, value: 1 });
+      stats[variant].conversions++;
+    }
+    onTick(variant, stats);
+  }
+
   try {
-    for (let i = 0; i < visitors && !signal?.aborted; i++) {
-      const identifier = `sim-${runId}-${i}`;
-      const result = await sdk.getExperimentFlag(flag, identifier);
-      if (result instanceof Flag && result.enabled && result.experiment?.inExperiment) {
-        const variant = result.variant ?? "control";
-        stats[variant] ??= { exposures: 0, conversions: 0 };
-        const counts = stats[variant];
-        counts.exposures++;
-
-        const lift = Object.hasOwn(lifts, variant) ? lifts[variant] : 0;
-        const conversionRate = baseRate * (1 + lift);
-        if (!signal?.aborted && Math.random() < conversionRate) {
-          sdk.trackEvent(event, { identifier, value: 1 });
-          counts.conversions++;
-        }
-        onTick(variant, stats);
-      }
-
-      if (delayMs && i + 1 < visitors) {
-        try {
-          await delay(delayMs, undefined, { signal });
-        } catch (error) {
-          if (!signal?.aborted) {
-            throw error;
-          }
-          break;
-        }
-      }
+    for (let i = 0; i < visitors && !signal?.aborted; i += PARALLEL) {
+      const batch = Array.from({ length: Math.min(PARALLEL, visitors - i) }, (_, j) => visit(i + j));
+      await Promise.all(batch);
     }
     return stats;
   } finally {

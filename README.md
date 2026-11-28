@@ -49,7 +49,7 @@ Flagsmith is **an on/off switchboard for the features in your app**.
 | **Segment** | A group of identities matched by rules. | "users from India" |
 | **Metric** | What you measure. | `checkout_click` events |
 | **Experiment (A/B test)** | Splits visitors between variants and measures the metric for each. | 50% see A, 50% see B |
-| **Results** | Flagsmith's Bayesian statistics. | "B is +12%, 96% chance to beat control" |
+| **Results** | Flagsmith's Bayesian statistics. | "B is +40%, 99% chance to beat control" |
 | **Rollout** | Give the winning variant to everyone. | 100% yearly first |
 | **Audit log** | Who changed what, when. | "FlagPilot created `pricing_yearly_first`" |
 
@@ -74,8 +74,8 @@ You type: **"Will showing yearly pricing first get more checkout clicks?"**
 | 3 | **Coder** | Reads the landing-page repo, writes the variant code, and **opens a pull request**. | PR card → GitHub |
 | 4 | **You** | Review and **merge** the PR. Vercel deploys the landing page. | GitHub |
 | 5 | **Flag engineer** | Creates the metric and the experiment, then starts it. ⏸ *approval* | Flagsmith → Experiments |
-| 6 | **Simulator** | Sends fake visitors (demo mode only). Each one gets a variant from Flagsmith and some click checkout. Variant B has a hidden +12% lift. | Live traffic chart |
-| 7 | **Analyst** | Refreshes and reads Flagsmith's results: "Yearly first: +12%, 96% chance to win." | Results card |
+| 6 | **Simulator** | Sends fake visitors (demo mode only). Each one gets a variant from Flagsmith and some click checkout. The new variant has a hidden +40% lift (3,000 visitors, 15% base rate), so the demo has a clear winner. | Live traffic chart |
+| 7 | **Analyst** | Refreshes and reads Flagsmith's results: "Yearly first: +40%, 99% chance to win." | Results card |
 | 8 | **Janitor** | Completes the experiment, rolls out the winner. ⏸ *approval* | Flagsmith |
 | 9 | **Coder / Janitor** | Opens a **cleanup PR** that removes the losing code and the flag check. | PR card |
 

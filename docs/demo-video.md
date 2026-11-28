@@ -27,7 +27,7 @@ Zoom the browser to 125% so small text is readable.
 ## 1:30–2:15 · Experiment and results
 
 - "The experiment starts in Flagsmith, and simulated visitors arrive." *Show: live traffic chart.*
-- "The analyst reads Flagsmith's own Bayesian results: yearly first wins by 12%, with a 96% chance to beat control."
+- "The analyst reads Flagsmith's own Bayesian results: yearly first clearly wins, with a 99% chance to beat control."
 - Approve the rollout: "The winner goes live, and the janitor opens a cleanup PR."
 
 ## 2:15–2:40 · How it's built
