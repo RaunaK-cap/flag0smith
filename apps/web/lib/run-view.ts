@@ -26,6 +26,7 @@ export type AgentTurn = {
   finished: boolean;
   continued: boolean; // same agent again after something else appeared in between
   at: number;
+  breakNext?: boolean; // a tool ran since the last text: start the next text on a new paragraph
 };
 
 export type Approval = {
@@ -144,14 +145,18 @@ export function buildRunView(events: StoredEvent[]): RunView {
 
       case "run.finished":
         view.status = event.status;
-        if (event.summary) view.items.push({ kind: "summary", id, text: event.summary, at: event.at });
+        // The summary is usually the orchestrator's last message, already on screen: don't repeat it.
+        if (event.summary && !alreadyShown(view.items, event.summary)) {
+          view.items.push({ kind: "summary", id, text: event.summary, at: event.at });
+        }
         if (event.error) view.items.push({ kind: "error", id, text: event.error, at: event.at });
         for (const item of view.items) if (item.kind === "agent") item.turn.finished = true;
         break;
 
       case "agent.started":
         parents.set(event.agent, event.parent);
-        tasks.set(event.agent, event.task);
+        // The orchestrator's input is the user's own message (plus internal notes), so no task line.
+        tasks.set(event.agent, event.agent === "orchestrator" ? undefined : event.task);
         // The orchestrator's task is just the user's message, so it gets no task line.
         if (event.agent !== "orchestrator") seenAgent.delete(event.agent);
         active = active.filter((a) => a.agent !== event.agent);
@@ -159,7 +164,12 @@ export function buildRunView(events: StoredEvent[]): RunView {
         break;
 
       case "agent.text": {
-        turnFor(event.agent, event.at).text += event.delta;
+        const turn = turnFor(event.agent, event.at);
+        if (event.delta.trim()) {
+          if (turn.breakNext && turn.text) turn.text = turn.text.trimEnd() + "\n\n";
+          turn.breakNext = false;
+        }
+        turn.text += turn.text ? event.delta : event.delta.trimStart();
         break;
       }
 
@@ -172,7 +182,9 @@ export function buildRunView(events: StoredEvent[]): RunView {
 
       case "tool.called": {
         const call: ToolCall = { callId: event.callId, tool: event.tool, input: event.input, at: event.at };
-        turnFor(event.agent, event.at).tools.push(call);
+        const turn = turnFor(event.agent, event.at);
+        turn.tools.push(call);
+        turn.breakNext = true;
         calls.set(event.callId, call);
         view.toolCount++;
         openTools.set(event.callId, { agent: event.agent, tool: event.tool, since: event.at });
@@ -251,6 +263,12 @@ export function buildRunView(events: StoredEvent[]): RunView {
     view.activity = tool ?? current;
   }
   return view;
+}
+
+function alreadyShown(items: ThreadItem[], text: string) {
+  const plain = (value: string) => value.replace(/\s+/g, " ").trim();
+  const last = [...items].reverse().find((item) => item.kind === "agent");
+  return last?.kind === "agent" && plain(last.turn.text).endsWith(plain(text));
 }
 
 function trafficPoint(traffic: RunView["traffic"], at: number): TrafficPoint {
