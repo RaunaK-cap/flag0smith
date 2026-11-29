@@ -14,6 +14,7 @@ import { ApprovalCard } from "./approval-card";
 import { ErrorCard, PullRequestCard, ResultsCard, SummaryCard, UserMessage } from "./cards";
 import { ChatInput } from "./chat-input";
 import { Inspector } from "./inspector";
+import { WorkingBar } from "./working-bar";
 
 export function ChatScreen({ id }: { id: string }) {
   const { view, state, events } = useRunStream(id);
@@ -21,6 +22,10 @@ export function ChatScreen({ id }: { id: string }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const busy = view.status === "running" || view.status === "waiting_approval";
   const scrollRef = useAutoScroll(events.length);
+  // Show "working" the moment a follow-up is sent, before the backend's first event arrives.
+  const [sentAt, setSentAt] = useState<number>();
+  useEffect(() => setSentAt(undefined), [events.length]);
+  const activity = view.activity ?? (sentAt ? { agent: "orchestrator" as const, since: sentAt } : undefined);
 
   function toggleInspector() {
     // Wide screens: show/hide the column. Smaller screens: open it as a slide-over.
@@ -49,6 +54,7 @@ export function ChatScreen({ id }: { id: string }) {
             {view.items.map((item) => (
               <ThreadRow key={item.id} item={item} runId={id} live={busy} />
             ))}
+            <WorkingBar activity={activity} waiting={view.status === "waiting_approval"} />
           </div>
         </div>
 
@@ -58,7 +64,10 @@ export function ChatScreen({ id }: { id: string }) {
               disabled={busy}
               placeholder={busy ? "The agent is working…" : "Ask a follow-up, e.g. now roll the winner out to 50%"}
               hint={`${view.mode === "demo" ? "demo project" : "your project"} · ${view.toolCount} tool calls · ↵ send`}
-              onSend={(text) => sendMessage(id, text)}
+              onSend={(text) => {
+                setSentAt(Date.now());
+                return sendMessage(id, text);
+              }}
             />
           </div>
         </div>
