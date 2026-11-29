@@ -21,7 +21,7 @@ export function ChatScreen({ id }: { id: string }) {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const busy = view.status === "running" || view.status === "waiting_approval";
-  const scrollRef = useAutoScroll(events.length);
+  const scroll = useAutoScroll(id);
   // Show "working" the moment a follow-up is sent, before the backend's first event arrives.
   const [sentAt, setSentAt] = useState<number>();
   useEffect(() => setSentAt(undefined), [events.length]);
@@ -49,7 +49,7 @@ export function ChatScreen({ id }: { id: string }) {
           </button>
         </header>
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+        <div ref={scroll.ref} className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl space-y-5 px-4 py-6">
             {view.items.map((item) => (
               <ThreadRow key={item.id} item={item} runId={id} live={busy} />
@@ -66,6 +66,7 @@ export function ChatScreen({ id }: { id: string }) {
               hint={`${view.mode === "demo" ? "demo project" : "your project"} · ${view.toolCount} tool calls · ↵ send`}
               onSend={(text) => {
                 setSentAt(Date.now());
+                scroll.follow();
                 return sendMessage(id, text);
               }}
             />
@@ -128,14 +129,33 @@ function StreamDot({ state }: { state: StreamState }) {
   );
 }
 
-// Keeps the thread scrolled to the newest message, unless the user scrolled up to read.
-function useAutoScroll(count: number) {
+// Follows the newest message while you are at the bottom. Scroll up to read and it stops following;
+// scroll back down (or send a message) and it follows again. Watching the content's size also catches
+// streaming text and tool rows, not just new events.
+function useAutoScroll(resetKey: string) {
   const ref = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+
   useEffect(() => {
     const element = ref.current;
-    if (!element) return;
-    const nearBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 160;
-    if (nearBottom || count < 5) element.scrollTo({ top: element.scrollHeight });
-  }, [count]);
-  return ref;
+    const content = element?.firstElementChild;
+    if (!element || !content) return;
+    follow.current = true;
+    const toBottom = () => {
+      if (follow.current) element.scrollTop = element.scrollHeight;
+    };
+    const onScroll = () => {
+      follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120;
+    };
+    const observer = new ResizeObserver(toBottom);
+    observer.observe(content);
+    element.addEventListener("scroll", onScroll, { passive: true });
+    toBottom();
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", onScroll);
+    };
+  }, [resetKey]);
+
+  return { ref, follow: () => (follow.current = true) };
 }
