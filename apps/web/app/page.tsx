@@ -10,9 +10,9 @@ import { toast } from "sonner";
 
 const suggestions = [
   "Will showing yearly pricing first get more checkout clicks?",
-  "Test a shorter headline on the landing page.",
+  "What should I test on my landing page to get more signups?",
+  "What can you do with Flagsmith?",
   "Which flags look stale and can be cleaned up?",
-  "Roll out new_signup_form to 10% of users.",
 ];
 
 // The input's placeholder cycles through these.

@@ -74,6 +74,12 @@ export const janitorTools = [
 
 // The orchestrator mostly delegates, but handles the "glue" steps itself.
 export const orchestratorTools = [
+  // read only: to answer questions and suggest test ideas from the real page
+  flags.listFlags,
+  experiments.listMetrics,
+  experiments.listExperiments,
+  github.listRepoFiles,
+  github.readRepoFile,
   github.pullRequestStatus,
   experiments.startExperiment,
   experiments.getExperiment,
